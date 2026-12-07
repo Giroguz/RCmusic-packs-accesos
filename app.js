@@ -201,7 +201,7 @@ async function apiRaw(accion, data){
     const r = await fetch(CONFIG.backend, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
       body: JSON.stringify({ accion, ...(data||{}) }), signal: ctrl.signal, redirect:"follow" });
     let j;
-    try{ j = await r.json(); }catch(_){ throw new Error("El servidor respondió algo inesperado. Revisa que Codigo.gs esté publicado como aplicación web."); }
+    try{ j = await r.json(); }catch(_){ throw new Error("El servidor no devolvió una respuesta válida. Verifica que la URL y el despliegue de Apps Script estén activos y que permitan el acceso previsto."); }
     if(!j.ok) throw new Error(j.error || "Error desconocido.");
     return j;
   }catch(e){
