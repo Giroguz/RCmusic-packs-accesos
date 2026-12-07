@@ -429,7 +429,7 @@ async function demoApi(accion, d){
    ===================================================================== */
 let CARP = [], IDX = {}, IDXP = null;
 const OWN = {};                     // contenido completo (con enlaces) de los packs del usuario
-const CK = { cat:"rc5_cat", idx:"rc5_idx", mail:"rc5_mail", user:"rc5_user", own:"rc5_own_" };
+const CK = { cat:"rc533_cat", idx:"rc533_idx", mail:"rc5_mail", user:"rc5_user", own:"rc533_own_" };
 
 function applyCatalog(r){
   CARP = r.carpetas || [];
@@ -440,31 +440,19 @@ function applyCatalog(r){
   applyFondo(); renderCats(); renderPacks(); renderHome();
 }
 async function loadCatalog(force){
-  const cached = store.get(CK.cat);
-  const hasCache = !!(cached && cached.v && Array.isArray(cached.v.carpetas));
   const status = $("#catalogStatus");
-  if(hasCache && !force) applyCatalog(cached.v);
-  if(hasCache && status){
-    status.hidden = false;
-    status.textContent = "Mostrando el catálogo guardado. Consultando actualizaciones…";
-  }
+  if(status){ status.hidden = true; status.replaceChildren(); }
   try{
+    // El catálogo siempre llega del servidor: no pintar ajustes ni precios guardados de visitas anteriores.
     const r = await api("catalogo");
     if(!r.v && !demoMode()) console.warn("R&Cmusic: el servidor no es la versión 3. Actualiza Codigo.gs.");
-    store.set(CK.cat, { t:Date.now(), v:{ carpetas:r.carpetas, ajustes:r.ajustes } });
     applyCatalog(r);
     if(status){ status.hidden = true; status.replaceChildren(); }
   }catch(ex){
-    if(hasCache){
-      if(force && !CARP.length) applyCatalog(cached.v);
-      if(status){
-        status.hidden = false;
-        status.innerHTML = `No se pudo actualizar el catálogo. Se muestra la última copia guardada; los precios y la disponibilidad pueden haber cambiado. <button type="button" class="btn" data-retry>Reintentar</button>`;
-      }
-    }else{
-      if(status){ status.hidden = true; status.replaceChildren(); }
-      $("#packGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">No se pudo cargar el catálogo. ${esc(ex.message)}<br><br><button type="button" class="btn" data-retry>Reintentar</button></div>`;
-    }
+    // Si falla el servidor, no mantener visible una configuración anterior como si siguiera vigente.
+    CARP = []; IDX = {}; store.del(CK.cat); store.del(CK.idx);
+    applyCatalog({ carpetas:[], ajustes:{} });
+    $("#packGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">No se pudo cargar el catálogo actual. ${esc(ex.message)}<br><br><button type="button" class="btn" data-retry>Reintentar</button></div>`;
   }
 }
 // Índice público de todos los packs: un solo pedido, guardado en el navegador → abrir un pack es instantáneo.
@@ -592,23 +580,27 @@ async function openPack(id, push){
   openModal("#fModal");
   $(".pcontent").scrollTop = 0; $(".pack-sheet").scrollTop = 0;
   const seq = ++F.req;
+  let rootRequested = false;
   if(F.big) return openBig(c, seq);
-  // 1) Lo que ya está en el navegador se muestra al instante
+  // 1) Solo usar árboles actuales de esta versión durante la sesión; no reutilizar configuraciones cacheadas de builds anteriores.
   if(canOpenAll(c.id) && OWN[c.id]){ F.tree = OWN[c.id].arbol; F.own = true; F.drive = OWN[c.id].drive; }
   else if(IDX[c.id]) F.tree = IDX[c.id];
   if(F.tree){ renderTree(); paintPackState(); } else $("#fList").innerHTML = Array.from({length:8},()=>`<div class="sk row-sk"></div>`).join("");
   // 2) Si el usuario tiene acceso, se piden los enlaces (en segundo plano si ya se ve la lista)
   try{
-    if(canOpenAll(c.id) && !(OWN[c.id] && Date.now() - OWN[c.id].t < 2*60e3)) await loadContent(c, seq, 0);
-    else if(!F.tree){
-      await (IDXP || loadIndex());
-      if(seq !== F.req) return;
-      if(IDX[c.id]){ F.tree = IDX[c.id]; renderTree(); paintPackState(); }
-      else await loadContent(c, seq, 0);
+    const needsFreshTree = (canOpenAll(c.id) && !(OWN[c.id] && Date.now() - OWN[c.id].t < 2*60e3)) || !F.tree;
+    if(needsFreshTree){
+      // Pide en paralelo la raíz actual de Drive y el árbol del pack seleccionado. La lista de carpetas
+      // aparece al completar la respuesta más rápida, sin esperar a construir toda la biblioteca.
+      if(!F.tree) F.tree = { n:c.nombre, f:[], s:[], z:1 };
+      renderTree();
+      rootRequested = true;
+      const [freshRoot] = await Promise.all([refreshLevel([], true), loadContent(c, seq, 0)]);
+      if(seq === F.req && freshRoot && F.tree){ const root = nodeAt([]); if(root) mergeLevel(root, freshRoot, []); renderTreeKeep(); }
     }
-  }catch(ex){ if(seq === F.req && !F.tree) $("#fList").innerHTML = `<div class="empty">${esc(ex.message)}<br><br><button type="button" class="btn" data-reopen>Reintentar</button></div>`; }
-  // 3) Lo que se está viendo se confirma con Google Drive en este momento: archivos nuevos, renombrados o quitados
-  if(seq === F.req && F.tree && !F.sinEnlace) refreshLevel([]);
+  }catch(ex){ if(seq === F.req && (!F.tree || F.tree.z)) $("#fList").innerHTML = `<div class="empty">${esc(ex.message)}<br><br><button type="button" class="btn" data-reopen>Reintentar</button></div>`; }
+  // 3) Si la vista ya venía de memoria, confirmar cambios recientes de Google Drive en segundo plano.
+  if(!rootRequested && seq === F.req && F.tree && !F.sinEnlace) refreshLevel([]);
 }
 // Pack enorme: se muestra la raíz desde el índice/cache y se pide cada subcarpeta al abrirla.
 async function openBig(c, seq){
@@ -665,6 +657,7 @@ async function refreshLevel(ruta, force, rapido){
   mergeLevel(tgt, r.nodo, ruta);
   renderTreeKeep();
   if(!ruta.length) paintPackState();
+  return r.nodo;
 }
 // Mezcla un nivel recién leído con lo que ya se muestra: conserva lo que hay dentro de cada subcarpeta
 function mergeLevel(tgt, fr, ruta){
@@ -1078,19 +1071,27 @@ function play(f){
     box.querySelector("[data-replay]").addEventListener("click", () => { current = null; VIDEO_INFO.delete(f.id); play(f); });
   };
   const conRespaldo = async (box, html) => {
-    // v4.11 · Los videos se revisan primero en el servidor: formato real, si Google entrega el archivo directo
-    // y si Drive ya lo preparó para su reproductor. Así se elige el mejor reproductor sin mostrar errores de Drive.
-    const info = f.k === "v" ? await infoVideo(f) : null;
+    // Inicia en paralelo la revisión de Drive, pero prueba primero el MP4/WebM directo:
+    // si el navegador obtiene metadatos, el video empieza sin esperar la llamada adicional al servidor.
+    const videoInfo = f.k === "v" ? infoVideo(f) : Promise.resolve(null);
+    const extVideo = ext(f.nombre);
+    const directoComun = f.k === "v" && ["mp4","webm","m4v","ogv"].includes(extVideo);
+    let info = null, r = { ok:false, detalle:"" }, streamProbado = false;
+    if(directoComun){
+      r = await montarDirecto(f, box, seq, D.stream(f.id), 5000);
+      streamProbado = true;
+      if(r.ok || !vigente()) return;
+    }
+    info = f.k === "v" ? await videoInfo : null;
     if(!vigente()) return;
-    const sinDirecto = !!(info && NO_NAVEGADOR.includes(info.cont));                      // formato que el navegador no lee
-    const sinEnlace = !!(info && (info.directo === "cuota" || info.directo === "no"));      // Google no entrega el enlace normal
-    // Fuentes directas, en orden: clave de API de Google (la más estable), enlace confirmado del servidor y enlace normal.
-    let r = { ok:false, detalle:"" };
+    const sinDirecto = !!(info && (NO_NAVEGADOR.includes(info.cont) || ["mpeg","ts","avi","wmv","flv","mkv","mov","3gp"].includes(extVideo)));
+    const sinEnlace = !!(info && (info.directo === "cuota" || info.directo === "no"));
+    // Respaldo: clave API configurada, enlace confirmado por el servidor y finalmente enlace Drive normal.
     if(!sinDirecto){
       const fuentes = [];
       if(AJ.claveVideo && !(info && /^no|^error/.test(info.api || ""))) fuentes.push(D.api(f.id, AJ.claveVideo));
       if(info && info.url) fuentes.push(info.url);
-      else if(!sinEnlace) fuentes.push(D.stream(f.id));
+      else if(!sinEnlace && !streamProbado) fuentes.push(D.stream(f.id));
       for(const u of fuentes){ r = await montarDirecto(f, box, seq, u); if(r.ok || !vigente()) break; }
     }
     if(r.ok || !vigente()) return;
@@ -1197,17 +1198,18 @@ function pararDirecto(){
   directoMedia.removeAttribute("src"); try{ directoMedia.load(); }catch(_){}
   directoMedia = null;
 }
-function montarDirecto(f, box, seq, url){
+function montarDirecto(f, box, seq, url, timeoutMs){
+  timeoutMs = Number(timeoutMs) || 15000;
   return new Promise(res => {
     const esVideo = f.k === "v", m = document.createElement(esVideo ? "video" : "audio");
     let hecho = false;
     const fin = (ok, formato) => {
       if(hecho) return; hecho = true; clearTimeout(t);
-      const detalle = ok ? "" : m.error ? "navegador " + m.error.code + (m.error.message ? " · " + m.error.message : "") : "sin respuesta en 15 s";
+      const detalle = ok ? "" : m.error ? "navegador " + m.error.code + (m.error.message ? " · " + m.error.message : "") : `sin respuesta en ${Math.round(timeoutMs/1000)} s`;
       if(!ok){ try{ m.removeAttribute("src"); m.load(); }catch(_){} if(detalle) console.warn("[R&Cmusic] vista previa directa:", f.nombre, detalle); }
       res({ ok, formato:!!formato, detalle });
     };
-    const t = setTimeout(() => fin(false), 15000);
+    const t = setTimeout(() => fin(false), timeoutMs);
     m.preload = "auto"; m.playsInline = true; m.controls = false; m.disablePictureInPicture = true;
     m.setAttribute("controlslist", "nodownload noplaybackrate noremoteplayback");
     m.addEventListener("error", () => fin(false, m.error && m.error.code === 4 && /\.(mov|mkv|avi|wmv|flv|m2ts|mts|3gp)$/i.test(f.nombre)), { once:true });
@@ -1225,7 +1227,7 @@ function montarDirecto(f, box, seq, url){
 // Información del video desde el servidor (guardada mientras la página esté abierta). Si el servidor es
 // anterior a la 4.8 o tarda, se sigue como antes.
 const VIDEO_INFO = new Map();
-const WEB_V = "5.3";
+const WEB_V = "5.3.3";
 const NO_NAVEGADOR = ["mpeg","ts","avi","wmv","flv"];       // formatos que Chrome/Safari no reproducen directo
 function infoVideo(f){
   if(!f.id || isDemoId(f.id) || demoMode() || !F.c) return Promise.resolve(null);
@@ -1783,7 +1785,6 @@ async function saveAjustes(e){
       botones:Object.fromEntries($$("[data-boton]").map(i => [i.dataset.boton, i.checked])), nombresBotones:Object.fromEntries($$(`[data-boton-nombre]`).map(i => [i.dataset.botonNombre, i.value.trim()])), reproduccion:$("#jRepro").value, claveVideo:$("#jClaveVideo").value.trim() } });
     A.aj = r.ajustes; J.dirty = false;
     applyCatalog({ carpetas:CARP, ajustes:r.ajustes });
-    store.set(CK.cat, { t:Date.now(), v:{ carpetas:CARP, ajustes:r.ajustes } });
     if(F.c && F.tree && $("#fModal").classList.contains("open")) renderTree();
     toast("Ajustes guardados.", "ok");
     // El guardado ya fue confirmado: no bloquear el botón mientras se refresca el catálogo.
@@ -1980,7 +1981,7 @@ function bind(){
     const rl = t.closest("[data-relive]"); if(rl){ const ruta = rl.dataset.relive.split("\u0001"), n = nodeAt(ruta); if(n) delete n.err; renderTreeKeep(); refreshLevel(ruta, true); return; }
     const ct = t.closest("[data-cat]"); if(ct){ setCat(ct.dataset.cat, !ct.hasAttribute("data-cat-filter")); return; }
     const p = t.closest("[data-play]"); if(p){ const f = F.view.find(x => fkey(x) === p.dataset.play); if(f) play(f); return; }
-    if(t.closest("[data-retry]")){ loadCatalog(true); loadIndex(true); return; }
+    if(t.closest("[data-retry]")){ loadCatalog(true); return; }
     if(t.closest("[data-reopen]")){ if(F.c) openPack(F.c.id, false); return; }
     if(t.closest("[data-refresh]")){ loadAdmin(); return; }
     const at = t.closest("[data-atab]"); if(at){ setTab(at.dataset.atab); return; }
@@ -2078,8 +2079,7 @@ function fromHash(){
    Inicio
    ===================================================================== */
 (async function init(){
-  // Despierta Apps Script mientras el visitante todavía está viendo la portada.
-  if(CONFIG.backend) fetch(CONFIG.backend + "?accion=ping", { mode:"no-cors", cache:"no-store" }).catch(() => {});
+  store.del("rc5_cat"); store.del("rc5_idx");
   $("#year").textContent = new Date().getFullYear();
   if(!store.get(CK.cat)) $("#packGrid").innerHTML = Array.from({length:6}, () => `<div class="sk pack-sk"></div>`).join("");
   bind(); installBackNavigation(); bgLights(); scope();
