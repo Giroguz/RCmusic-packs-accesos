@@ -1,0 +1,52 @@
+R&Cmusic — entrega coordinada v5.3
+=================================
+
+CONTENIDO
+- Archivos de la web en la raíz de este paquete (index.html, app.js, styles.css, imágenes, etc.).
+- backend/Codigo.gs: código completo de Google Apps Script, basado en el archivo que compartiste.
+- Este documento con el procedimiento de actualización.
+
+CAMBIOS VERIFICADOS
+1. Web: límite de vista previa de audio y video de 70 segundos (1:10) en el reproductor de la página.
+2. Panel: el texto de ayuda de la clave de Google ya no indica 1:50.
+3. Versiones de caché: index.html solicita app.js y styles.css como v5.3; el diagnóstico web informa v5.3.
+4. Apps Script: VERSION pasa a 5.3 y se corrigieron comentarios obsoletos. Se preservó la lógica de negocio,
+   las hojas, propiedades, permisos, autenticación, accesos, índices y el endpoint /exec existente.
+5. El límite exacto de 70 s se aplica en el navegador. El servidor de Apps Script limita los bytes de audio,
+   pero no puede convertir de forma fiable ese límite de bytes en una duración exacta para todos los códecs/bitrate.
+6. La sincronización automática cada 10 minutos depende del servicio avanzado Drive API y de Drive.Changes.
+   Si ese servicio no está disponible, el código NO detecta cambios en packs que ya tienen índice.
+
+PUBLICAR LA WEB EN GITHUB PAGES
+1. Descarga y descomprime este ZIP en tu computadora.
+2. Abre el repositorio https://github.com/Giroguz/RCmusic-packs-accesos
+3. En la rama main, sube los archivos y carpetas de la RAÍZ de este paquete directamente a la raíz del repositorio.
+   No subas una carpeta contenedora adicional. Los archivos clave deben quedar como /index.html, /app.js y /styles.css.
+4. Confirma el commit. GitHub Pages publicará los cambios cuando termine su despliegue.
+5. Comprueba https://giroguz.github.io/RCmusic-packs-accesos/ y realiza una prueba de reproducción.
+
+ACTUALIZAR GOOGLE APPS SCRIPT (BACKEND)
+1. Abre la hoja de cálculo que usa R&Cmusic → Extensiones → Apps Script.
+2. Haz una copia de seguridad del código actual antes de reemplazarlo.
+3. Abre backend/Codigo.gs, copia todo su contenido y reemplaza el contenido del archivo principal Code.gs.
+4. Guarda. Verifica que el servicio avanzado Drive API esté agregado en Servicios (identificador Drive, versión v3).
+   Si falta, agrégalo; revisa también que Google Drive API esté habilitada en el proyecto de Google Cloud asociado.
+5. Ve a Implementar → Gestionar implementaciones → Editar (lápiz) → Nueva versión → Implementar.
+6. Mantén la implementación web y permisos existentes. La URL /exec no cambia; no modifiques CONFIG.backend en app.js.
+7. NO ejecutes configurar() para esta actualización de una instalación existente. Esa función administra activadores
+   y puede aplicar migraciones históricas de ajustes. El código conserva los activadores y propiedades existentes.
+
+COSTOS Y PRECAUCIONES
+- Este paquete no añade servicios de pago ni solicita activar facturación.
+- Apps Script, Sheets y Drive siguen sujetos a las cuotas gratuitas de Google; si se alcanzan, algunas operaciones
+  pueden retrasarse o fallar hasta que se restablezca la cuota.
+- La clave de API de Google que se muestra en el panel es opcional para el flujo descrito; si ya la tienes, conserva
+  sus restricciones. No publiques claves privadas ni ADMIN_CLAVE.
+- No se ejecutó ninguna acción en tu GitHub ni en Apps Script: los archivos están preparados, pero la publicación
+  requiere que realices los pasos anteriores con tu cuenta.
+
+PRUEBA DESPUÉS DE PUBLICAR
+- Abre la web en una ventana privada o recarga sin caché.
+- Reproduce un audio y un video; el reproductor debe detener la vista previa a 1:10.
+- Abre el panel de administración y confirma que el texto de ayuda indica 1:10.
+- Comprueba catálogo, búsqueda, carpetas, solicitudes y acceso de administrador.

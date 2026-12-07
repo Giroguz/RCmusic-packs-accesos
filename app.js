@@ -194,7 +194,7 @@ function busy(btn, on){ if(!btn) return; btn.disabled = on; btn.classList.toggle
 /* =====================================================================
    API · Google Apps Script (o modo demostración)
    ===================================================================== */
-async function api(accion, data){
+async function apiRaw(accion, data){
   if(demoMode()) return demoApi(accion, data || {});
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 35000);
   try{
@@ -209,6 +209,23 @@ async function api(accion, data){
     if(e instanceof TypeError) throw new Error("No hay conexión con el servidor. Revisa tu internet.");
     throw e;
   }finally{ clearTimeout(t); }
+}
+
+
+/* Evita solicitudes duplicadas cuando varias partes de la interfaz piden el mismo dato
+   al mismo tiempo. Solo se agrupan lecturas; las acciones que modifican datos siempre
+   se ejecutan de forma independiente. */
+const API_PENDING = new Map();
+const API_READS = new Set(["catalogo", "indice", "contenido", "carpeta"]);
+function api(accion, data){
+  if(!API_READS.has(accion)) return apiRaw(accion, data || {});
+  let key;
+  try{ key = accion + ":" + JSON.stringify(data || {}); }
+  catch(_){ return apiRaw(accion, data || {}); }
+  if(API_PENDING.has(key)) return API_PENDING.get(key);
+  const request = apiRaw(accion, data || {}).finally(() => API_PENDING.delete(key));
+  API_PENDING.set(key, request);
+  return request;
 }
 
 /* ---------- Modo demostración (imita al servidor en este navegador) ---------- */
@@ -241,7 +258,7 @@ function demoTree(nombre, v, ids, ruta){
 }
 // Lo que ve un visitante en modo demostración (imita vistaPublica_ del servidor)
 // Demo: "publica" = carpeta abierta en Drive (reproducir y descargar) · "privada" = solo lista ·
-// cualquier otro = carpeta privada en Drive (muestra de 1 min 50 s de cada audio)
+// cualquier otro = carpeta privada en Drive (muestra de 1 min 10 s de cada archivo de audio o video)
 function demoVista(n, modo){
   const pub = modo === "publica", o = { n:n.n, h:n.h };
   if(pub){ o.p = 1; if(n.d) o.d = n.d; } if(n.z) o.z = 1; if(n.c !== undefined) o.c = n.c;
@@ -312,7 +329,7 @@ async function demoApi(accion, d){
       (function walk(n, ruta){ n.f.forEach(x => { const s = (x[0] + " " + ruta.join(" / ")).toLowerCase(); if(qs.every(q => s.includes(q))) r.push({ r:ruta, f:x }); }); n.s.forEach(s => walk(s, ruta.concat(s.n))); })(v, []);
       return { ok:true, acceso, total:r.length, r:r.slice(0,300) };
     }
-    case "muestra": throw new Error("Muestra de ejemplo: con tu Drive conectado aquí suena el comienzo de la canción (1 min 50 s).");
+    case "muestra": throw new Error("Muestra de ejemplo: con tu Drive conectado aquí suena el comienzo de la canción (1 min 10 s).");
     case "carpeta": {
       const c = cars.find(x=>x.id===d.pack); if(!c) throw new Error("Este pack ya no está disponible.");
       if(!DEMO_FILES[c.nombre]) return { ok:true, sinEnlace:true, acceso:false, nodo:{ n:c.nombre, f:[], s:[] } };
@@ -615,7 +632,11 @@ function nodeAt(ruta){ let n = F.tree; for(const name of ruta){ if(!n) return nu
 async function refreshLevel(ruta, force, rapido){
   const c = F.c; if(!c || !F.tree) return;
   const key = keyOf(ruta), node = nodeAt(ruta); if(!node) return;
-  if(!rapido && !force && F.live[key] && Date.now() - F.live[key] < 30e3) return;
+  // Cache por carpeta dentro del propio árbol: al cerrar y volver a abrir un pack
+  // se conserva la última lectura y no se consulta Drive en cada toque.
+  const edad = Date.now() - (Number(node._loadedAt) || 0);
+  if(!rapido && !force && edad < 90e3) return;
+  if(!rapido && !force && F.live[key] && Date.now() - F.live[key] < 90e3) return;
   const handle = ruta.length ? (node.h || node.d || "") : "";
   if(ruta.length && !handle) return;            // índice antiguo sin código de carpeta: se queda con el índice
   if(!rapido) F.live[key] = Date.now();
@@ -635,6 +656,7 @@ function mergeLevel(tgt, fr, ruta){
   ["d","p"].forEach(k => { if(fr[k] !== undefined && fr[k] !== "") tgt[k] = fr[k]; else delete tgt[k]; });
   if(fr.c !== undefined) tgt.c = fr.c;
   if(fr.h) tgt.h = fr.h;
+  tgt._loadedAt = Date.now();
   const old = tgt.s || [];
   tgt.s = (fr.s || []).map(ns => {
     const o = old.find(x => (ns.d && x.d === ns.d) || (ns.h && x.h === ns.h)) || old.find(x => x.n === ns.n);
@@ -644,6 +666,18 @@ function mergeLevel(tgt, fr, ruta){
     return o;
   });
   delete tgt.z; delete tgt.err;
+  // Guarda el nivel actualizado en la caché que ya utiliza la aplicación.
+  // El árbol público se conserva localmente; los árboles con acceso siguen aislados por usuario.
+  if(F.c && F.tree){
+    if(F.own){
+      const prev = OWN[F.c.id] || {};
+      OWN[F.c.id] = { ...prev, t:Date.now(), arbol:F.tree, drive:F.drive || prev.drive || "" };
+      store.set(CK.own + F.c.id, OWN[F.c.id], true);
+    } else {
+      IDX[F.c.id] = F.tree;
+      store.set(CK.idx, { t:Date.now(), v:IDX });
+    }
+  }
 }
 function renameOpen(a, b){
   const ka = keyOf(a), kb = keyOf(b), mv = set => [...set].forEach(k => { if(k === ka || k.startsWith(ka + "\u0001")){ set.delete(k); set.add(kb + k.slice(ka.length)); } });
@@ -669,13 +703,13 @@ function paintPackState(r){
   const st = $("#fState"), buyWord = free ? "Pedir acceso" : "Comprar";
   st.className = "fstate" + (on ? " on" : req ? " req" : libre ? " free" : "");
   if(admin) st.innerHTML = `<b>Vista de administrador.</b> Ves${sinPlayer() ? "" : ", reproduces"} y descargas todo el contenido.${sinPlayer() ? " La reproducción está desactivada en Ajustes." : ""}`;
-  else if(on){ const h = (mine && mine.hasta) || (r && r.hasta); st.innerHTML = `<b>Tienes acceso</b>${h ? ` hasta el ${esc(fechaCorta(h))} (${Math.max(0,dias(h))} días)` : " sin vencimiento"}. ${sinPlayer() ? "Descarga" : "Reproduce (1 min 50 s por pista) y descarga"} todo. Para descargar desde Drive, tu navegador debe tener abierta la cuenta de Google ${esc(U.cuenta ? U.cuenta.correo : "aprobada")}.`; }
+  else if(on){ const h = (mine && mine.hasta) || (r && r.hasta); st.innerHTML = `<b>Tienes acceso</b>${h ? ` hasta el ${esc(fechaCorta(h))} (${Math.max(0,dias(h))} días)` : " sin vencimiento"}. ${sinPlayer() ? "Descarga" : "Reproduce (1 min 10 s por pista) y descarga"} todo. Para descargar desde Drive, tu navegador debe tener abierta la cuenta de Google ${esc(U.cuenta ? U.cuenta.correo : "aprobada")}.`; }
   else if(free && libre && (pubDl || libreDe(c) === 2)) st.innerHTML = `<b>Pack gratuito.</b> Puedes reproducir y descargar el contenido disponible.`;
-  else if(free && libre) st.innerHTML = `<b>Pack gratuito.</b> Reproduce 1 min 50 s de cada pista. Para descargar necesitas que el administrador te dé acceso.`;
+  else if(free && libre) st.innerHTML = `<b>Pack gratuito.</b> Reproduce 1 min 10 s de cada pista de audio o video. Para descargar necesitas que el administrador te dé acceso.`;
   else if(free) st.innerHTML = `<b>Pack gratuito.</b> El acceso a la reproducción y descarga depende de la configuración del administrador y de los permisos de Google Drive.`;
   else if(req) st.innerHTML = `<b>Solicitud enviada.</b> El administrador ya recibió tu pedido y te escribirá por WhatsApp para activarlo.${libre ? " Mientras tanto, puedes reproducir el contenido." : ""}`;
   else if(libre && (pubDl || libreDe(c) === 2)) st.innerHTML = `<b>Escucha y descarga libre.</b> Este pack está abierto: reproduce y descarga sin comprar.`;
-  else if(libre) st.innerHTML = `<b>Escucha libre.</b> Reproduce 1 min 50 s de cada pista sin comprar. Para <b>descargar</b>, pulsa <b>${buyWord}</b>.`;
+  else if(libre) st.innerHTML = `<b>Escucha libre.</b> Reproduce 1 min 10 s de cada pista de audio o video sin comprar. Para <b>descargar</b>, pulsa <b>${buyWord}</b>.`;
   else if(U.cuenta) st.innerHTML = `Puedes ver la lista completa. Para ${sinPlayer() ? "descargar" : "reproducir y descargar"}, pulsa <b>${buyWord}</b>.`;
   else st.innerHTML = `Vista previa de la lista. Pulsa <b>${buyWord}</b>: te registras en un minuto y el administrador te contacta por WhatsApp.`;
   const label = on ? "" : req ? "Solicitud enviada" : buyWord;
@@ -971,8 +1005,8 @@ function logoutUser(silent){
    Reproducción
    ===================================================================== */
 let current = null, queue = [], previewTimeout = null, previewTick = null;
-// Toda reproducción dura como máximo 1 min 50 s (110 s) desde el clic, para todo el público.
-const PREVIEW_LIMIT_MS = 110000;
+// Toda reproducción dura como máximo 1 min 10 s (70 s) desde el clic, para todo el público.
+const PREVIEW_LIMIT_MS = 70000;
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 function clearPreviewTimeout(){
   if(previewTimeout){ clearTimeout(previewTimeout); previewTimeout = null; }
@@ -989,7 +1023,7 @@ function startPreviewLimit(f){
     if(previewTick){ clearInterval(previewTick); previewTick = null; }
     $$("[data-preview-cd]").forEach(cd => { cd.hidden = true; });
     if(!current || current.id !== playingId) return;
-    const message = "Vista previa terminada (1 min 50 s). Pulsa ▶ para escucharla otra vez.";
+    const message = "Vista previa terminada (1 min 10 s). Pulsa ▶ para escucharla otra vez.";
     // Quitar el iframe detiene también el reproductor que vive dentro de Drive.
     pararMuestra(); pararDirecto();
     $("#dockFrame").replaceChildren();
@@ -1008,7 +1042,7 @@ function startPreviewLimit(f){
     $("#hudR").textContent = "— BPM";
     $("#hudNow").textContent = message;
     refreshRows();
-    toast("Vista previa de 1 min 50 s terminada.");
+    toast("Vista previa de 1 min 10 s terminada.");
   }, PREVIEW_LIMIT_MS);
 }
 function play(f){
@@ -1018,10 +1052,10 @@ function play(f){
   if(!f.id && f.h) return playMuestra(f);
   const demo = isDemoId(f.id), seq = ++playSeq;
   const cargando = `<span class="ldr"><i></i>Cargando…</span>`;
-  // Primero el reproductor propio (no deja pasar de 1:50 aunque se mueva la barra); si el archivo no es
+  // Primero el reproductor propio (no deja pasar de 1:10 aunque se mueva la barra); si el archivo no es
   // público o Drive no lo entrega directo, se usa el reproductor de Google Drive.
   // Quien puede descargar usa el reproductor de Drive como respaldo. Quien no, NO: ese reproductor deja
-  // adelantar más allá de 1:50 y, si falla, muestra su propio botón "Descargar".
+  // adelantar más allá de 1:10 y, si falla, muestra su propio botón "Descargar".
   const vigente = () => seq === playSeq && current && fkey(current) === fkey(f);
   const falla = (box, titulo, texto, detalle, extra) => {
     box.innerHTML = `<div class="mfail"><b>${titulo}</b><span>${texto}</span>${detalle ? `<small class="mdet">${esc(detalle)}</small>` : ""}<div class="row-center">${extra || ""}<button type="button" class="btn sm" data-replay>Reintentar</button></div></div>`;
@@ -1085,8 +1119,8 @@ function play(f){
   refreshRows();
 }
 /* ---------- Reproductor propio para archivos abiertos en Drive (audio y video) ----------
-   Sin controles del navegador (no hay "Descargar"), sin clic derecho, y nunca pasa de 1 min 50 s:
-   la barra llega solo hasta 1:50 y, si se intenta saltar más allá, vuelve al inicio. */
+   Sin controles del navegador (no hay "Descargar"), sin clic derecho, y nunca pasa de 1 min 10 s:
+   la barra llega solo hasta 1:10 y, si se intenta saltar más allá, vuelve al inicio. */
 let playSeq = 0, directoMedia = null;
 /* ---------- v4.9 · Respaldo para videos que el navegador no puede abrir directo ----------
    Algunos videos (formatos que Chrome no lee, archivos pesados, o cuando Drive no entrega el archivo directo)
@@ -1094,7 +1128,7 @@ let playSeq = 0, directoMedia = null;
    ese reproductor se muestra cubierto por una capa transparente: solo responde el centro (reproducir/pausar).
    Quedan tapados la barra de tiempo (no se puede adelantar), el botón de abrir en otra ventana, el de
    pantalla completa de Drive y cualquier botón "Descargar". El teclado tampoco llega al reproductor de Drive
-   (no se puede adelantar con las flechas). Al llegar a 1 min 50 s el reproductor se quita, como siempre. */
+   (no se puede adelantar con las flechas). Al llegar a 1 min 10 s el reproductor se quita, como siempre. */
 let soltarGuardaFoco = null;
 // v4.12 · Botón "Parar": corta la vista previa (también la de Google Drive) y deja listo para verla otra vez.
 function pararVista(){
@@ -1109,7 +1143,7 @@ function pararVista(){
 const BTN_PARAR = `<button type="button" class="mp-stop" aria-label="Parar" title="Parar"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>`;
 /* v4.10 · Pantalla completa que funciona también en celulares: en Android usa la pantalla completa real y
    gira a horizontal; en iPhone (que no la permite fuera del reproductor nativo) el video ocupa toda la
-   pantalla dentro de la web. En ambos casos sigue la capa de protección y el límite de 1 min 50 s. */
+   pantalla dentro de la web. En ambos casos sigue la capa de protección y el límite de 1 min 10 s. */
 function pantallaCompleta(w){
   const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
   if(fsEl){ try{ screen.orientation.unlock(); }catch(_){} (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
@@ -1175,7 +1209,7 @@ function montarDirecto(f, box, seq, url){
 // Información del video desde el servidor (guardada mientras la página esté abierta). Si el servidor es
 // anterior a la 4.8 o tarda, se sigue como antes.
 const VIDEO_INFO = new Map();
-const WEB_V = "5.0";
+const WEB_V = "5.3";
 const NO_NAVEGADOR = ["mpeg","ts","avi","wmv","flv"];       // formatos que Chrome/Safari no reproducen directo
 function infoVideo(f){
   if(!f.id || isDemoId(f.id) || demoMode() || !F.c) return Promise.resolve(null);
@@ -1231,9 +1265,9 @@ function controlesDirectos(m, esVideo){
   wrap.addEventListener("contextmenu", e => e.preventDefault());
   return wrap;
 }
-// Audio privado: el servidor entrega solo el comienzo del archivo y suena aquí mismo, 1 min 50 s como máximo
+// Audio privado: el servidor entrega solo el comienzo del archivo y suena aquí mismo, 1 min 10 s como máximo
 // El audio no se muestra con los controles del navegador (esos traen "Descargar"): se usa un reproductor propio
-// con reproducir/pausar, tiempo y barra, limitado a 1 min 50 s, sin menú ni clic derecho.
+// con reproducir/pausar, tiempo y barra, limitado a 1 min 10 s, sin menú ni clic derecho.
 // Arranque rápido: primero llega un trozo pequeño (empieza a sonar enseguida) y el resto se pide por detrás;
 // cuando llega, se cambia al audio completo sin cortar. La pista siguiente se deja preparada.
 let muestraSeq = 0, muestraAudio = null, muestraUI = null;
@@ -1604,8 +1638,8 @@ const TIPOS = [["Audio","Audio"],["Video","Video"],["Mixto","Mixto (audio y vide
 const VISIT = [["auto","Según los permisos de Google Drive"],["escuchar","Reproducen todos · descargan solo con acceso (videos)"],["privada","Solo ven la lista"]];
 const visDe = v => v === "privada" || v === "escuchar" ? v : "auto";
 const VISIT_HELP = {
-  auto:"No se cambia nada en Drive. Carpeta como “Cualquier persona con el enlace”: todo el público reproduce y descarga. Carpeta privada: todo el público escucha 1 min 50 s de cada audio, y descargan solo quienes aprobaste o compartiste como lector en Drive.",
-  escuchar:"Para videos y carpetas que quieres mostrar sin regalar. En Drive comparte la carpeta como “Cualquier persona con el enlace · Lector” (la web no cambia permisos). Todo el público reproduce 1 min 50 s, también los videos; la web solo muestra la descarga a quienes aprobaste o compartiste como lector. Ojo: quien sepa usar Drive podría abrir el archivo en Google y bajarlo desde ahí.",
+  auto:"No se cambia nada en Drive. Carpeta como “Cualquier persona con el enlace”: todo el público reproduce y descarga. Carpeta privada: todo el público escucha 1 min 10 s de cada archivo de audio o video, y descargan solo quienes aprobaste o compartiste como lector en Drive.",
+  escuchar:"Para videos y carpetas que quieres mostrar sin regalar. En Drive comparte la carpeta como “Cualquier persona con el enlace · Lector” (la web no cambia permisos). Todo el público reproduce 1 min 10 s, incluidos los videos; la web solo muestra la descarga a quienes aprobaste o compartiste como lector. Ojo: quien sepa usar Drive podría abrir el archivo en Google y bajarlo desde ahí.",
   privada:"Los visitantes solo ven la lista de nombres. Quienes aprobaste o compartiste como lector en Drive reproducen y descargan. No se cambia nada en Drive."
 };
 const VISIT_PILL = { privada:["Solo lista","no"], escuchar:["Solo reproducir","si"], auto:["Según Drive",""] };
@@ -1712,7 +1746,7 @@ function fillAjustes(){
   J.listo = true;
 }
 const REPRO_HELP = {
-  todos:"Carpetas públicas en Drive: todos reproducen y descargan. Carpetas privadas: todos escuchan 1 min 50 s de cada audio; descargan solo quienes tienen acceso. No se cambian permisos de Drive.",
+  todos:"Carpetas públicas en Drive: todos reproducen y descargan. Carpetas privadas: todos escuchan 1 min 10 s de cada archivo de audio o video; descargan solo quienes tienen acceso. No se cambian permisos de Drive.",
   compradores:"Solo reproducen quienes aprobaste o compartiste como lector en Drive. Los visitantes ven la lista de nombres.",
   nadie:"Se quita el reproductor de la web para todos. Quienes tienen acceso siguen descargando. No se cambian permisos de Drive."
 };
