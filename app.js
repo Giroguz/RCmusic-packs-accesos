@@ -206,7 +206,7 @@ async function apiRaw(accion, data){
     return j;
   }catch(e){
     if(e.name === "AbortError") throw new Error("El servidor tardó demasiado. Inténtalo otra vez.");
-    if(e instanceof TypeError) throw new Error("No hay conexión con el servidor. Revisa tu internet.");
+    if(e instanceof TypeError) throw new Error("No se pudo conectar con el servidor. Revisa tu conexión o la disponibilidad y los permisos de la aplicación web.");
     throw e;
   }finally{ clearTimeout(t); }
 }
@@ -441,14 +441,30 @@ function applyCatalog(r){
 }
 async function loadCatalog(force){
   const cached = store.get(CK.cat);
-  if(cached && !force) applyCatalog(cached.v);
+  const hasCache = !!(cached && cached.v && Array.isArray(cached.v.carpetas));
+  const status = $("#catalogStatus");
+  if(hasCache && !force) applyCatalog(cached.v);
+  if(hasCache && status){
+    status.hidden = false;
+    status.textContent = "Mostrando el catálogo guardado. Consultando actualizaciones…";
+  }
   try{
     const r = await api("catalogo");
     if(!r.v && !demoMode()) console.warn("R&Cmusic: el servidor no es la versión 3. Actualiza Codigo.gs.");
     store.set(CK.cat, { t:Date.now(), v:{ carpetas:r.carpetas, ajustes:r.ajustes } });
     applyCatalog(r);
+    if(status){ status.hidden = true; status.replaceChildren(); }
   }catch(ex){
-    if(!cached) $("#packGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">No se pudo cargar el catálogo. ${esc(ex.message)}<br><br><button type="button" class="btn" data-retry>Reintentar</button></div>`;
+    if(hasCache){
+      if(force && !CARP.length) applyCatalog(cached.v);
+      if(status){
+        status.hidden = false;
+        status.innerHTML = `No se pudo actualizar el catálogo. Se muestra la última copia guardada; los precios y la disponibilidad pueden haber cambiado. <button type="button" class="btn" data-retry>Reintentar</button>`;
+      }
+    }else{
+      if(status){ status.hidden = true; status.replaceChildren(); }
+      $("#packGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">No se pudo cargar el catálogo. ${esc(ex.message)}<br><br><button type="button" class="btn" data-retry>Reintentar</button></div>`;
+    }
   }
 }
 // Índice público de todos los packs: un solo pedido, guardado en el navegador → abrir un pack es instantáneo.

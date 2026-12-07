@@ -837,3 +837,7 @@ code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);border:1px 
 .pack:hover{border-color:transparent;box-shadow:0 0 0 1px rgba(47,216,230,.25),0 0 22px -4px rgba(47,216,230,.35),0 18px 44px -20px rgba(209,47,208,.55)}
 .pack:hover::before{opacity:1}
 @media (prefers-reduced-motion:reduce){ .pack::before{transition:none} }
+
+/* Aviso del catálogo guardado: discreto y visible también con teclado. */
+.catalog-status{margin:0 0 16px;padding:12px 16px;border:1px solid rgba(245,184,61,.5);border-radius:12px;background:rgba(245,184,61,.08);color:var(--ink);line-height:1.5}
+.catalog-status .btn{margin-left:8px}

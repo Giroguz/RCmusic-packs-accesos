@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://drive.usercontent.google.com">
 <link rel="preconnect" href="https://www.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=v5.3">
+<link rel="stylesheet" href="styles.css?v=v5.3.1">
 </head>
 <body>
 <div id="bg" aria-hidden="true"><div class="photo" id="bgPhoto" hidden></div><canvas id="bgCanvas"></canvas></div>
@@ -77,6 +77,7 @@
       <p class="mine-note" id="mineNote" hidden></p>
     </div>
     <div class="seg pfilter" id="packFilter" role="group" aria-label="Filtrar packs por categoría" hidden></div>
+    <div class="catalog-status" id="catalogStatus" role="status" aria-live="polite" hidden></div>
     <div class="packs" id="packGrid" aria-live="polite"></div>
   </section>
 
@@ -406,6 +407,6 @@
 
 <input type="file" id="fileIn" accept="image/jpeg,image/png,image/webp" hidden>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<script src="app.js?v=v5.3" defer></script>
+<script src="app.js?v=v5.3.1" defer></script>
 </body>
 </html>
