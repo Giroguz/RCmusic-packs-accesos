@@ -103,7 +103,7 @@ const perClass = c => (c.modalidad || "Único") === "Único" ? "per once" : "per
 const usd = c => Number(c && c.precioUsd) > 0 ? `US$ ${Number(c.precioUsd).toFixed(2)}` : "";
 const priceBlock = c => { const free = !(Number(c.precio) > 0);
   return `<div class="pp"><strong class="amt${free?" free":""}">${free ? "Gratis" : esc(money(c.precio))}</strong>${free ? "" : `<span class="${perClass(c)}">${esc(perLabel(c))}</span>`}</div>` +
-    (!free && usd(c) ? `<div class="usd">${esc(usd(c))}</div>` : "") + pagosHtml(c); };
+    (!free ? `<div class="usd">${esc(usd(c))}</div>` : "") + pagosHtml(c); };
 /* v5.0 · Formas de pago por pack (hasta 3 enlaces). El logo es el ícono oficial del sitio del enlace
    (lo entrega Google a partir del dominio), así se ve el logo de PayPal, Mercado Pago, etc. sin dibujarlo. */
 const PAGO_NOMBRES = [[/paypal\./,"PayPal"],[/mercadopago\.|mpago\.la/,"Mercado Pago"],[/binance\./,"Binance"],[/stripe\./,"Stripe"],[/hotmart\./,"Hotmart"],
