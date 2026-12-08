@@ -121,9 +121,11 @@ const logoPago = p => {
 };
 function pagosHtml(c, grande){
   const ps = (c && c.pagos || []).filter(p => p && /^https:\/\//i.test(p.u || ""));
-  if(!ps.length || !(Number(c.precio) > 0 || Number(c.precioUsd) > 0)) return "";
+  if(!(Number(c.precio) > 0 || Number(c.precioUsd) > 0)) return "";
+  const hayYape = ps.some(p => /yape/.test(String(p.n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()));
+  const yapeFijo = hayYape ? "" : `<span class="pago pago-static" aria-label="Yape"><img src="${esc(new URL("yape-logo.png", document.baseURI).href)}" alt="Logo de Yape" loading="lazy" width="20" height="20"><span>Yape</span></span>`;
   return `<div class="pagos${grande ? " lg" : ""}"><span class="pagos-t">Paga con</span>` + ps.map(p => { const n = nombrePago(p), l = logoPago(p);
-    return `<a class="pago" href="${esc(p.u)}" target="_blank" rel="noopener nofollow" title="Pagar con ${esc(n)}" aria-label="Pagar con ${esc(n)}">${l ? `<img src="${esc(l)}" alt="Logo de ${esc(n)}" loading="lazy" width="20" height="20">` : ""}<span>${esc(n)}</span></a>`; }).join("") + `</div>`;
+    return `<a class="pago" href="${esc(p.u)}" target="_blank" rel="noopener nofollow" title="Pagar con ${esc(n)}" aria-label="Pagar con ${esc(n)}">${l ? `<img src="${esc(l)}" alt="Logo de ${esc(n)}" loading="lazy" width="20" height="20">` : ""}<span>${esc(n)}</span></a>`; }).join("") + yapeFijo + `</div>`;
 }
 const priceTxt = c => Number(c.precio) > 0 ? `${money(c.precio)}${periodo(c,true) ? " " + periodo(c,true) : ""}` : "Gratis";
 const durTxt = c => mesesDe(c) ? `Acceso por ${plural(mesesDe(c))}` : "Acceso sin vencimiento";
