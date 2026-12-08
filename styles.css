@@ -192,9 +192,11 @@ nav.main a:hover,nav.main a.on{color:var(--ink);background:rgba(255,255,255,.05)
 .badge-st.req{background:rgba(245,184,61,.16);color:var(--warn);border:1px solid rgba(245,184,61,.45)}
 .pbody{padding:16px 16px 12px;display:grid;gap:6px;flex:1;align-content:start}
 .pmeta{display:flex;gap:10px;flex-wrap:wrap;font:11px var(--f-mono);color:var(--mute);text-transform:uppercase;letter-spacing:.1em}
-.pbody h3{font-size:18px}
+.pack .pbody h3{font-size:18px;line-height:1.25;min-height:2.5em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pack .pbody .usd{min-height:1.2em}
+.pack .pmeta{min-height:1.2em;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
 /* Precio destacado + modalidad */
-.pp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pp{display:flex;align-items:center;align-content:flex-start;gap:8px;flex-wrap:wrap;min-height:48px}
 .amt{font:650 22px/1.1 var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
 .amt.free{background:none;color:var(--ok)}
 .per{display:inline-flex;align-items:center;font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:#e6e7ff;background:rgba(91,92,240,.22);border:1px solid rgba(124,125,255,.55);border-radius:999px;padding:3px 9px;white-space:nowrap}
