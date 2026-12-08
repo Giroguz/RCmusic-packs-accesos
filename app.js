@@ -996,9 +996,10 @@ async function submitReg(e){
     // Sin pasos extra: se envía el código para entrar de inmediato
     closeModal($("#rModal"));
     $("#mMail").value = correo;
-    openAuth(r.existente ? "Ya tenías una cuenta con este Gmail. Te enviamos un código para entrar." : "¡Cuenta creada! Te enviamos un código a tu Gmail para entrar.");
+    // El panel ya muestra la confirmación en mSentTo; evita repetirla en el aviso contextual.
+    openAuth();
     try{ await requestCode(correo); }
-    catch(ex){ if(/Ya te enviamos/.test(ex.message)){ U.correo = correo; paintAccount(); } else { $("#mErr1").textContent = ex.message; } }
+    catch(ex){ if(/Ya te enviamos/.test(ex.message)){ U.correo = correo; paintAccount(); $("#mSentTo").textContent = `Usa el código que ya te enviamos a ${correo}.`; } else { $("#mErr1").textContent = ex.message; } }
     $("#regForm").reset();
   }catch(ex){ err.textContent = ex.message; }
   finally{ busy(btn, false); }
