@@ -884,3 +884,10 @@ code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);border:1px 
   .sheet.admin .tabs button{font-size:11px;padding-inline:2px}
   .grant label .dim{max-width:9ch}
 }
+
+/* v5.3.6 · Anuncios de packs: portada vertical completa */
+.pack .cover{aspect-ratio:9/16}
+.pack .cover .cimg{object-fit:contain;object-position:center;background:#0a0d1c;transform:none!important}
+.pack:hover .cover .cimg{transform:none!important}
+.pack .cbtn .badge-st{position:static;display:inline-flex;align-items:center;margin:8px 12px 2px;max-width:calc(100% - 24px);white-space:normal}
+@media(max-width:760px){.pack .cbtn .badge-st{margin:8px 8px 2px;max-width:calc(100% - 16px)}}

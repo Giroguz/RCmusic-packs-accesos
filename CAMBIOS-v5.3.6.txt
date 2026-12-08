@@ -1,0 +1,3 @@
+R&Cmusic — imágenes completas en anuncios v5.3.6
+
+Las portadas subidas para los anuncios de packs ahora respetan su proporción vertical original y se muestran completas, centradas, sin recortes ni zoom. El aviso (por ejemplo «Escucha libre») baja debajo de la imagen para no taparla. El cambio aplica a la tarjeta del catálogo en móvil y escritorio; conserva títulos, descripciones, precios y botones. No modifica imágenes almacenadas ni datos del backend.

@@ -1,14 +1,15 @@
-R&Cmusic — entrega coordinada v5.3.5
+R&Cmusic — entrega coordinada v5.3.6
 ===================================
 
 CONTENIDO
 - Archivos de la web en la raíz del paquete (index.html, app.js, styles.css e imágenes).
 - backend/Codigo.gs: copia del backend entregado originalmente; no es necesario reemplazarlo para esta mejora de rendimiento.
-- CAMBIOS-v5.3.3.txt, CAMBIOS-v5.3.4.txt y CAMBIOS-v5.3.5.txt: resumen de las mejoras.
+- CAMBIOS-v5.3.3.txt, CAMBIOS-v5.3.4.txt, CAMBIOS-v5.3.5.txt y CAMBIOS-v5.3.6.txt: resumen de las mejoras.
 
 CAMBIOS v5.3.3
 1. Cada pack normal solicita su propio árbol; ya no descarga el índice global completo al abrirlo.
 2. En celular, el panel administrativo presenta las pestañas y las filas para otorgar acceso sin solapar textos; botones y campos son más cómodos al tacto.\n3. El enlace público de administrador se muestra como un pequeño icono de candado discreto en el pie; sigue funcionando y mantiene su nombre accesible para lectores de pantalla.
+4. Las portadas de los anuncios de packs muestran la imagen completa, centrada y sin recorte ni zoom; los avisos se ubican debajo de la imagen.
 2. Al abrir un pack se piden en paralelo la raíz de Drive y el contenido del pack para mostrar primero las carpetas que respondan antes.
 3. Los packs de más de 3.000 archivos mantienen la carga progresiva por carpetas.
 4. Se eliminan las cachés públicas antiguas de catálogo/índice y no se muestran precios o ajustes locales guardados: el catálogo visible viene del servidor actual. Si el servidor falla, se muestra un error en lugar de una configuración antigua.
