@@ -1,0 +1,3 @@
+R&Cmusic v5.3.7 — Portadas de carpetas uniformes y más compactas.
+
+El marco de portada del catálogo y las vistas previas para crear/editar carpetas pasa a proporción 4:5, reduciendo aproximadamente 30% la altura respecto del marco 9:16 anterior. Las imágenes subidas se muestran completas, centradas y sin deformación ni recorte (object-fit: contain); si sobra espacio, queda el fondo oscuro del marco. Se conserva intacta la proporción original del archivo. No cambia información, precios ni permisos de Drive.
