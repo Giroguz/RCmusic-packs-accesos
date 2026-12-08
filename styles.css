@@ -194,7 +194,7 @@ nav.main a:hover,nav.main a.on{color:var(--ink);background:rgba(255,255,255,.05)
 .pmeta{display:flex;gap:10px;flex-wrap:wrap;font:11px var(--f-mono);color:var(--mute);text-transform:uppercase;letter-spacing:.1em}
 .pack .pbody h3{font-size:18px;line-height:1.25;min-height:2.5em}
 .pack .pbody .usd{min-height:1.2em}
-.pack .pmeta{min-height:1.2em}
+.pack .pmeta{height:2.4em;min-height:2.4em;align-content:flex-start;overflow:hidden}
 /* Precio destacado + modalidad */
 .pp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pack .pbody .pp{align-content:flex-start;min-height:48px}
