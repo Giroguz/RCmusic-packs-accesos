@@ -111,12 +111,17 @@ const PAGO_NOMBRES = [[/paypal\./,"PayPal"],[/mercadopago\.|mpago\.la/,"Mercado 
   [/yape\./,"Yape"],[/plin\./,"Plin"],[/wa\.me|whatsapp\./,"WhatsApp"],[/payhip\./,"Payhip"],[/gumroad\./,"Gumroad"],[/lemonsqueezy\./,"Lemon Squeezy"]];
 const hostDe = u => { try{ return new URL(u).hostname.replace(/^www\./,""); }catch(_){ return ""; } };
 const nombrePago = p => (p.n || "").trim() || (PAGO_NOMBRES.find(([r]) => r.test(hostDe(p.u))) || [, hostDe(p.u) || "Pago"])[1];
-const logoPago = u => { const h = hostDe(u); return h ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=64` : ""; };
+const logoPago = p => {
+  const n = String(p && p.n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // El QR puede estar alojado en cualquier dominio: usar el logo del medio configurado, no el favicon del hospedador.
+  const dominio = /yape/.test(n) ? "yape.com.pe" : /paypal/.test(n) ? "paypal.com" : hostDe(p && p.u);
+  return dominio ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(dominio)}&sz=64` : "";
+};
 function pagosHtml(c, grande){
   const ps = (c && c.pagos || []).filter(p => p && /^https:\/\//i.test(p.u || ""));
   if(!ps.length || !(Number(c.precio) > 0 || Number(c.precioUsd) > 0)) return "";
-  return `<div class="pagos${grande ? " lg" : ""}"><span class="pagos-t">Paga con</span>` + ps.map(p => { const n = nombrePago(p), l = logoPago(p.u);
-    return `<a class="pago" href="${esc(p.u)}" target="_blank" rel="noopener nofollow" title="Pagar con ${esc(n)}" aria-label="Pagar con ${esc(n)}">${l ? `<img src="${esc(l)}" alt="" loading="lazy" width="20" height="20">` : ""}<span>${esc(n)}</span></a>`; }).join("") + `</div>`;
+  return `<div class="pagos${grande ? " lg" : ""}"><span class="pagos-t">Paga con</span>` + ps.map(p => { const n = nombrePago(p), l = logoPago(p);
+    return `<a class="pago" href="${esc(p.u)}" target="_blank" rel="noopener nofollow" title="Pagar con ${esc(n)}" aria-label="Pagar con ${esc(n)}">${l ? `<img src="${esc(l)}" alt="Logo de ${esc(n)}" loading="lazy" width="20" height="20">` : ""}<span>${esc(n)}</span></a>`; }).join("") + `</div>`;
 }
 const priceTxt = c => Number(c.precio) > 0 ? `${money(c.precio)}${periodo(c,true) ? " " + periodo(c,true) : ""}` : "Gratis";
 const durTxt = c => mesesDe(c) ? `Acceso por ${plural(mesesDe(c))}` : "Acceso sin vencimiento";
