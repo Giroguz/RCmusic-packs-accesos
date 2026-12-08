@@ -1,0 +1,3 @@
+R&Cmusic — acceso discreto de administrador v5.3.5
+
+El enlace de administrador del pie ya no muestra texto: ahora es un icono pequeño de candado, con estilo discreto. Conserva la acción de abrir el panel y el nombre accesible para lectores de pantalla. Solo se ajusta la presentación; no cambia autenticación ni datos.

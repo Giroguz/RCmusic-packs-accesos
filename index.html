@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://www.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=v5.3.4">
+<link rel="stylesheet" href="styles.css?v=v5.3.5">
 </head>
 <body>
 <div id="bg" aria-hidden="true"><div class="photo" id="bgPhoto" hidden></div><canvas id="bgCanvas"></canvas></div>
@@ -111,7 +111,7 @@
       <button type="button" data-open="registro">Crear cuenta</button>
       <button type="button" data-open="cuenta">Ingresar</button>
       <a href="#" class="js-wa" target="_blank" rel="noopener">WhatsApp</a>
-      <button type="button" data-open="admin">Administrador</button>
+      <button type="button" class="admin-entry" data-open="admin" aria-label="Ingresar al administrador" title="Acceso de administrador"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></button>
     </nav>
   </div>
 </footer>
@@ -408,6 +408,6 @@
 
 <input type="file" id="fileIn" accept="image/jpeg,image/png,image/webp" hidden>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<script src="app.js?v=v5.3.4" defer></script>
+<script src="app.js?v=v5.3.5" defer></script>
 </body>
 </html>
