@@ -112,6 +112,7 @@ const PAGO_NOMBRES = [[/paypal\./,"PayPal"],[/mercadopago\.|mpago\.la/,"Mercado 
 const hostDe = u => { try{ return new URL(u).hostname.replace(/^www\./,""); }catch(_){ return ""; } };
 const nombrePago = p => (p.n || "").trim() || (PAGO_NOMBRES.find(([r]) => r.test(hostDe(p.u))) || [, hostDe(p.u) || "Pago"])[1];
 const logoPago = p => {
+  if(typeof p === "string") p = {u:p}; // Compatibilidad con las vistas de administración existentes.
   const n = String(p && p.n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   // El QR puede estar alojado en cualquier dominio: usar el logo del medio configurado, no el favicon del hospedador.
   const dominio = /yape/.test(n) ? "yape.com.pe" : /paypal/.test(n) ? "paypal.com" : hostDe(p && p.u);
