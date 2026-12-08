@@ -12,7 +12,7 @@ CAMBIOS v5.3.3
 3. Los packs de más de 3.000 archivos mantienen la carga progresiva por carpetas.
 4. Se eliminan las cachés públicas antiguas de catálogo/índice y no se muestran precios o ajustes locales guardados: el catálogo visible viene del servidor actual. Si el servidor falla, se muestra un error en lugar de una configuración antigua.
 5. Para videos MP4/WebM/M4V/OGV se intenta iniciar el enlace directo mientras el diagnóstico del servidor avanza en paralelo; se conserva el respaldo existente de Drive para formatos o enlaces que no funcionen directamente.
-6. Se retiró la descarga remota de Google Fonts; la web usa las fuentes del sistema, evitando una petición externa que bloqueaba la presentación.
+6. Las fuentes originales se cargan sin bloquear la presentación inicial; mientras llegan, la web usa fuentes del sistema.
 7. No se añadieron servicios pagos, APIs pagadas ni dependencias comerciales. El cliente no requiere el índice global para funcionar.
 
 ESTADO DE PUBLICACIÓN
