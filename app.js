@@ -114,8 +114,9 @@ const nombrePago = p => (p.n || "").trim() || (PAGO_NOMBRES.find(([r]) => r.test
 const logoPago = p => {
   if(typeof p === "string") p = {u:p}; // Compatibilidad con las vistas de administración existentes.
   const n = String(p && p.n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  // El QR puede estar alojado en cualquier dominio: usar el logo del medio configurado, no el favicon del hospedador.
-  const dominio = /yape/.test(n) ? "yape.com.pe" : /paypal/.test(n) ? "paypal.com" : hostDe(p && p.u);
+  // Yape usa el logo entregado por el usuario; el QR puede estar en cualquier dominio.
+  if(/yape/.test(n)) return new URL("yape-logo.png", document.baseURI).href;
+  const dominio = /paypal/.test(n) ? "paypal.com" : hostDe(p && p.u);
   return dominio ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(dominio)}&sz=64` : "";
 };
 function pagosHtml(c, grande){
@@ -1686,11 +1687,11 @@ function carForm(c){
         <fieldset class="w6 pagos-edit"><legend>Formas de pago (enlaces) · marca las que quieres mostrar en este pack</legend>
           ${[0,1,2].map(i => { const p = (c.pagos || [])[i] || {}; return `<div class="pago-row" data-pago="${i}">
             <label class="tick" title="Mostrar en el anuncio"><input type="checkbox" data-pago-v ${p.v ? "checked" : ""}><span>Mostrar</span></label>
-            <span class="pago-logo">${p.u ? `<img src="${esc(logoPago(p.u))}" alt="">` : ""}</span>
-            <input data-pago-n value="${esc(p.n||"")}" maxlength="30" placeholder="Nombre (opcional)" aria-label="Nombre de la forma de pago ${i+1}">
+            <span class="pago-logo">${p.u ? `<img src="${esc(logoPago(p))}" alt="Logo de ${esc(p.n||"medio de pago")}">` : ""}</span>
+            <input data-pago-n value="${esc(p.n||"")}" maxlength="30" placeholder="Nombre (ej. Yape o PayPal)" aria-label="Nombre de la forma de pago ${i+1}">
             <input data-pago-u value="${esc(p.u||"")}" maxlength="500" placeholder="https://… enlace de pago ${i+1}" inputmode="url" aria-label="Enlace de pago ${i+1}">
           </div>`; }).join("")}
-          <span class="help">Pega el enlace de pago (PayPal, Mercado Pago, Binance, Stripe, Izipay…). El logo aparece solo, tomado del sitio del enlace. Si el nombre queda vacío se pone automáticamente.</span>
+          <span class="help">Escribe Yape o PayPal en el nombre para que aparezca su logo. Para Yape puedes pegar el enlace de imagen del QR; el logo seguirá siendo el de Yape.</span>
         </fieldset>
         <label class="w2">Tipo (botón de inicio)<select data-f="tipo">${TIPOS.map(([t,l])=>`<option value="${t}" ${t===(c.tipo||"Audio")?"selected":""}>${l}</option>`).join("")}</select></label>
         <label class="w2">Orden<input data-f="orden" type="number" min="1" value="${esc(c.orden || A.cars.length+1)}"></label>
@@ -2050,10 +2051,12 @@ function bind(){
   $("#ajForm").addEventListener("input", () => { J.dirty = true; });
   // Logo de la forma de pago: se actualiza al pegar el enlace
   document.addEventListener("input", e => {
-    const u = e.target.closest && e.target.closest("[data-pago-u]"); if(!u) return;
-    const box = u.closest("[data-pago]").querySelector(".pago-logo"), l = /^https:\/\/\S+$/i.test(u.value.trim()) ? logoPago(u.value.trim()) : "";
-    box.innerHTML = l ? `<img src="${esc(l)}" alt="">` : "";
-    const chk = u.closest("[data-pago]").querySelector("[data-pago-v]"); if(l && !u.dataset.tocado){ chk.checked = true; u.dataset.tocado = "1"; }
+    const row = e.target.closest && e.target.closest("[data-pago]"); if(!row) return;
+    const u = row.querySelector("[data-pago-u]"), name = row.querySelector("[data-pago-n]"); if(e.target !== u && e.target !== name) return;
+    const p = {u:u.value.trim(), n:name.value.trim()}, box = row.querySelector(".pago-logo");
+    const l = /^https:\/\/\S+$/i.test(p.u) ? logoPago(p) : "";
+    box.innerHTML = l ? `<img src="${esc(l)}" alt="Logo de ${esc(p.n||"medio de pago")}">` : "";
+    const chk = row.querySelector("[data-pago-v]"); if(l && !u.dataset.tocado){ chk.checked = true; u.dataset.tocado = "1"; }
   });
   $("#ajForm").addEventListener("change", e => { J.dirty = true; if(e.target.id === "jRepro") paintReproHelp(); });
   $("#ajForm").addEventListener("submit", saveAjustes);
