@@ -536,10 +536,12 @@ function renderPacks(){
                 : st==="req" ? `<span class="badge-st req">Solicitud enviada</span>`
                 : free ? `<span class="badge-st free">Pack gratuito</span>`
                 : lib===2 ? `<span class="badge-st free">Escucha y descarga libre</span>` : lib===1 ? `<span class="badge-st free">Escucha libre</span>` : "";
-    const foot = st==="own" ? `<button type="button" class="btn grad sm" data-pack="${esc(c.id)}">Ver contenido</button>`
-               : `<button type="button" class="btn light sm" data-pack="${esc(c.id)}">Ver contenido</button>` +
-                 (free ? "" : st==="req" ? `<button type="button" class="btn sm done" disabled>Solicitado</button>`
-                             : `<button type="button" class="btn sm" data-buy="${esc(c.id)}">Comprar</button>`);
+    const foot = (st==="own" ? `<button type="button" class="btn grad sm" data-pack="${esc(c.id)}">Ver contenido</button>`
+                              : `<button type="button" class="btn light sm" data-pack="${esc(c.id)}">Ver contenido</button>`) +
+                 (free ? `<button type="button" class="btn sm free-slot" disabled>Gratis</button>`
+                       : st==="req" ? `<button type="button" class="btn sm done" disabled>Solicitado</button>`
+                       : st==="own" ? `<button type="button" class="btn sm done" disabled>Activo</button>`
+                       : `<button type="button" class="btn sm" data-buy="${esc(c.id)}">Comprar</button>`);
     return `<article class="pack" data-prefetch="${esc(c.id)}">
       <button type="button" class="cbtn" data-pack="${esc(c.id)}" aria-label="Ver contenido de ${esc(c.nombre)}">
         ${coverHtml(c)}${badge}
