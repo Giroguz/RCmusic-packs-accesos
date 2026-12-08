@@ -607,8 +607,8 @@ async function openBig(c, seq){
   const key = c.id + (canOpenAll(c.id) ? ":own" : ":pub"), mem = BIG[key];
   F.own = canOpenAll(c.id); F.tree = mem || { n:c.nombre, f:[], s:[], z:1 }; BIG[key] = F.tree;
   renderTree(); paintPackState();
-  if(F.tree.z) await refreshLevel([], true, true);
-  if(seq === F.req) refreshLevel([]);
+  if(F.tree.z) { await refreshLevel([], true, true); if(seq === F.req) refreshLevel([], true); }
+  else if(seq === F.req) refreshLevel([]);
 }
 // Pide el contenido al servidor. Si el pack es nuevo o enorme y su índice aún se prepara, se muestra igual,
 // leyendo sus carpetas directo de Google Drive (nivel por nivel), mientras el índice se termina en segundo plano.
@@ -760,7 +760,7 @@ function toggleGroup(key, force){
 }
 async function abrirNivel(ruta){
   const n = nodeAt(ruta);
-  if(F.big && n && n.z) await refreshLevel(ruta, true, true);
+  if(F.big && n && n.z) { await refreshLevel(ruta, true, true); return refreshLevel(ruta, true); }
   refreshLevel(ruta);
 }
 function renderTree(){
@@ -1227,7 +1227,7 @@ function montarDirecto(f, box, seq, url, timeoutMs){
 // Información del video desde el servidor (guardada mientras la página esté abierta). Si el servidor es
 // anterior a la 4.8 o tarda, se sigue como antes.
 const VIDEO_INFO = new Map();
-const WEB_V = "5.3.3";
+const WEB_V = "5.3.8";
 const NO_NAVEGADOR = ["mpeg","ts","avi","wmv","flv"];       // formatos que Chrome/Safari no reproducen directo
 function infoVideo(f){
   if(!f.id || isDemoId(f.id) || demoMode() || !F.c) return Promise.resolve(null);
