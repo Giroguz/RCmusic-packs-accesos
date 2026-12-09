@@ -921,3 +921,14 @@ code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);border:1px 
   .pack .pfoot{padding:0 8px 8px;flex-direction:column;gap:4px}
   .pack .pfoot .btn{min-height:32px;padding:0 8px;font-size:12px}
 }
+
+
+/* v5.3.19 · portadas verticales y descripción con aire */
+.pack .cover{aspect-ratio:4/5}
+.pack .pbody{gap:7px;padding-bottom:12px}
+.pack .pbody p{margin-top:5px;line-height:1.4}
+@media(max-width:760px){
+  .pack .cover{aspect-ratio:4/5}
+  .pack .pbody{gap:5px;padding-bottom:10px}
+  .pack .pbody p{margin-top:5px;line-height:1.35}
+}
