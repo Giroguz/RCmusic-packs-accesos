@@ -178,7 +178,8 @@ nav.main a:hover,nav.main a.on{color:var(--ink);background:rgba(255,255,255,.05)
 .cover.mini .gen{padding:6px}.cover.mini .gen b{font-size:10px}.cover.mini .gen span,.cover.mini .gen img{display:none}
 
 /* ---------- Tarjetas de packs ---------- */
-.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:clamp(14px,1.4vw,22px)}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:clamp(14px,1.4vw,22px);align-items:stretch}
+.pack .pbody{min-width:0}
 .pack{position:relative;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s var(--ease),border-color .25s,box-shadow .25s}
 .pack:hover{transform:translateY(-3px);border-color:#34406e;box-shadow:0 18px 40px -24px rgba(91,92,240,.6)}
 .pack:hover .cimg{transform:scale(1.04)}
@@ -514,6 +515,7 @@ code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);border:1px 
   .tabbar .on svg{color:var(--cyan)}
   .foot{margin-top:48px}
   .packs{grid-template-columns:repeat(2,1fr);gap:10px}
+  .pack .cover{aspect-ratio:1/1}
   .pbody{padding:12px 12px 8px}
   .pbody h3{font-size:15px}
   .pbody .amt{font-size:18px}
@@ -889,8 +891,8 @@ code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);border:1px 
 }
 
 /* v5.3.7 · Portadas uniformes, compactas y completas */
-.pack .cover,.cedit #cPrev .cover,#fCover .cover{aspect-ratio:4/5}
-.cover .cimg{object-fit:contain!important;object-position:center;background:#0a0d1c;transform:none!important}
+.pack .cover,.cedit #cPrev .cover,#fCover .cover{aspect-ratio:1/1;display:grid;place-items:center;background:#0a0d1c}
+.cover .cimg{object-fit:contain!important;object-position:center;width:100%;height:100%;background:#0a0d1c;transform:none!important}
 .pack:hover .cover .cimg{transform:none!important}
 .pack .cbtn .badge-st{position:static;display:inline-flex;align-items:center;margin:8px 12px 2px;max-width:calc(100% - 24px);white-space:normal}
 @media(max-width:760px){.pack .cbtn .badge-st{margin:8px 8px 2px;max-width:calc(100% - 16px)}}
