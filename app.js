@@ -131,6 +131,21 @@ const priceTxt = c => Number(c.precio) > 0 ? `${money(c.precio)}${periodo(c,true
 const durTxt = c => mesesDe(c) ? `Acceso por ${plural(mesesDe(c))}` : "Acceso sin vencimiento";
 const fechaCorta = s => { const d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("es-PE",{day:"2-digit",month:"short",year:"numeric"}); };
 const dias = s => Math.ceil((new Date(s).getTime() - Date.now()) / 864e5);
+// Cuenta visual: el servidor y Google Drive son quienes determinan los permisos.
+function cuentaRegresiva(hasta, ahora = Date.now()){
+  const fin = new Date(hasta).getTime();
+  if(!Number.isFinite(fin)) return "Fecha de vencimiento no disponible";
+  let s = Math.max(0, Math.ceil((fin - ahora) / 1000));
+  if(!s) return "Plazo concluido";
+  const d = Math.floor(s / 86400); s %= 86400;
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.floor(s / 60); s %= 60;
+  return `Quedan ${d} d ${String(h).padStart(2,"0")} h ${String(m).padStart(2,"0")} min ${String(s).padStart(2,"0")} s`;
+}
+function actualizarCuentasRegresivas(){
+  document.querySelectorAll("[data-cuenta-hasta]").forEach(el => { el.textContent = cuentaRegresiva(el.dataset.cuentaHasta); });
+}
+setInterval(actualizarCuentasRegresivas, 1000);
 const hace = s => { const m = Math.round((Date.now() - new Date(s).getTime())/60000); return isNaN(m) ? "" : m < 1 ? "hace un momento" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m/60)} h` : fechaCorta(s); };
 const fmtNum = n => Number(n||0).toLocaleString("es-PE");
 function parseBpm(s){
@@ -728,7 +743,7 @@ function paintPackState(r){
   const st = $("#fState"), buyWord = free ? "Pedir acceso" : "Comprar";
   st.className = "fstate" + (on ? " on" : req ? " req" : libre ? " free" : "");
   if(admin) st.innerHTML = `<b>Vista de administrador.</b> Ves${sinPlayer() ? "" : ", reproduces"} y descargas todo el contenido.${sinPlayer() ? " La reproducción está desactivada en Ajustes." : ""}`;
-  else if(on){ const h = (mine && mine.hasta) || (r && r.hasta); st.innerHTML = `<b>Tienes acceso</b>${h ? ` hasta el ${esc(fechaCorta(h))} (${Math.max(0,dias(h))} días)` : " sin vencimiento"}. ${sinPlayer() ? "Descarga" : "Reproduce (1 min 10 s por pista) y descarga"} todo. Para descargar desde Drive, tu navegador debe tener abierta la cuenta de Google ${esc(U.cuenta ? U.cuenta.correo : "aprobada")}.`; }
+  else if(on){ const h = (mine && mine.hasta) || (r && r.hasta); st.innerHTML = `<b>Tienes acceso</b>${h ? ` hasta el ${esc(fechaCorta(h))} · <span data-cuenta-hasta="${esc(h)}">${esc(cuentaRegresiva(h))}</span>` : " sin vencimiento"}. ${sinPlayer() ? "Descarga" : "Reproduce (1 min 10 s por pista) y descarga"} todo. Para descargar desde Drive, tu navegador debe tener abierta la cuenta de Google ${esc(U.cuenta ? U.cuenta.correo : "aprobada")}.`; }
   else if(free && libre && (pubDl || libreDe(c) === 2)) st.innerHTML = `<b>Pack gratuito.</b> Puedes reproducir y descargar el contenido disponible.`;
   else if(free && libre) st.innerHTML = `<b>Pack gratuito.</b> Reproduce 1 min 10 s de cada pista de audio o video. Para descargar necesitas que el administrador te dé acceso.`;
   else if(free) st.innerHTML = `<b>Pack gratuito.</b> El acceso a la reproducción y descarga depende de la configuración del administrador y de los permisos de Google Drive.`;
@@ -946,8 +961,9 @@ function paintAccount(){
   $("#mList").innerHTML = list.length ? list.map(a => {
     const car = CARP.find(x=>String(x.id)===String(a.carpetaId)) || { nombre:a.carpeta };
     const d = a.hasta ? dias(a.hasta) : null;
-    const st = a.activo ? (a.hasta ? `Activo hasta el ${fechaCorta(a.hasta)}${d<=7?` · quedan ${d} días`:""}` : "Activo · sin vencimiento") : `Vencido el ${fechaCorta(a.hasta)}`;
-    return `<div class="mrow">${coverHtml(car, true)}<div><b>${esc(a.carpeta)}</b><span class="pill ${a.activo?(d!=null&&d<=7?"Pendiente":"si"):"no"}">${esc(st)}</span></div>
+    const st = a.activo ? (a.hasta ? `Activo hasta el ${fechaCorta(a.hasta)}` : "Activo · sin vencimiento") : (a.hasta ? `Vencido el ${fechaCorta(a.hasta)}` : "Acceso no activo");
+    const cuenta = a.activo && a.hasta ? ` · <span data-cuenta-hasta="${esc(a.hasta)}">${esc(cuentaRegresiva(a.hasta))}</span>` : "";
+    return `<div class="mrow">${coverHtml(car, true)}<div><b>${esc(a.carpeta)}</b><span class="pill ${a.activo?(d!=null&&d<=7?"Pendiente":"si"):"no"}">${esc(st)}${cuenta}</span></div>
       ${a.activo ? `<button type="button" class="btn sm grad" data-pack="${esc(a.carpetaId)}">Abrir</button>` : `<button type="button" class="btn sm" data-buy="${esc(a.carpetaId)}">Renovar</button>`}</div>`;
   }).join("") : `<p class="note" style="padding:8px 0">Aún no tienes packs activos. Elige uno y pulsa <b>Comprar</b>: el administrador recibe tu solicitud al instante.</p>`;
   const reqs = c.solicitudes || [];
