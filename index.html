@@ -11,12 +11,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
-<link rel="preconnect" href="https://drive.google.com">
-<link rel="preconnect" href="https://drive.usercontent.google.com">
-<link rel="preconnect" href="https://www.googleapis.com">
+<script>
+/* Carga rápida: el catálogo se pide ya, sin esperar a app.js. Si cambias la URL del backend, cámbiala también aquí (si no coincide, app.js lo pide normal). */
+(function(){try{var u="https://script.google.com/macros/s/AKfycbwjcq3hD3GdNnsjVOYfNy3UiODjC0_vol760SIlfQEgXvjh1Wz42fYRI-s9feZwABc6gA/exec",c=new AbortController(),timer=setTimeout(function(){c.abort()},35000);var p=fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({accion:"catalogo"}),redirect:"follow",signal:c.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(timer)});window.__rcCat={u:u,t:Date.now(),p:p};p.catch(function(){})}catch(e){}})();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=v5.3.21">
+<link rel="stylesheet" href="styles.css?v=v5.4.0">
 </head>
 <body>
 <div id="bg" aria-hidden="true"><div class="photo" id="bgPhoto" hidden></div><canvas id="bgCanvas"></canvas></div>
@@ -55,7 +56,7 @@
       </ul>
     </div>
     <div class="scope" aria-hidden="true">
-      <img class="scope-img" src="foto.webp" alt="" fetchpriority="high" decoding="async">
+      <img class="scope-img" src="foto.webp" srcset="foto-720.webp 720w, foto.webp 1200w" sizes="(max-width:760px) 92vw, 600px" width="1200" height="675" alt="" fetchpriority="high" decoding="async">
       <div class="scope-shade"></div>
       <canvas id="scope"></canvas>
       <div class="hud"><span id="hudL">SEÑAL · EN ESPERA</span><span id="hudR">— BPM</span></div>
@@ -84,7 +85,7 @@
 
   <section class="promo wrap" aria-labelledby="promoTitle">
     <div class="promo-in">
-      <img class="promo-img" src="foto.webp" alt="" loading="lazy" decoding="async">
+      <img class="promo-img" src="foto.webp" srcset="foto-720.webp 720w, foto.webp 1200w" sizes="(max-width:760px) 92vw, 600px" alt="" loading="lazy" decoding="async">
       <div class="promo-txt">
         <p class="eyebrow">Para DJs que mueven la pista</p>
         <h2 id="promoTitle">Tu próximo set empieza <em>aquí</em></h2>
@@ -408,6 +409,6 @@
 
 <input type="file" id="fileIn" accept="image/jpeg,image/png,image/webp" hidden>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<script src="app.js?v=v5.3.19" defer></script>
+<script src="app.js?v=v5.4.0" defer></script>
 </body>
 </html>

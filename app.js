@@ -63,12 +63,12 @@ const D = {
   thumb:   (id, w) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w||400}`
 };
 const waLink = (num, txt) => `https://wa.me/${String(num).replace(/\D/g,"")}${txt ? "?text="+encodeURIComponent(txt) : ""}`;
-function coverUrl(v){
+function coverUrl(v, w){
   v = String(v || "").trim();
   if(!v) return "";
   if(/^data:image\//.test(v) || /^https?:\/\/(?!drive\.google\.com|docs\.google\.com)/.test(v) || /thumbnail\?id=/.test(v)) return v;
   const id = driveId(v);
-  return id ? D.thumb(id, 1000) : "";
+  return id ? D.thumb(id, w || 1000) : "";
 }
 
 /* ---------- Formatos ---------- */
@@ -194,7 +194,7 @@ function artFor(c){
   const k = Object.keys(ART); return ART[k[hash(c.nombre||"x") % k.length]];
 }
 function coverHtml(c, mini){
-  const h = hash(c.nombre || "x"), url = coverUrl(c.portada), art = artFor(c);
+  const h = hash(c.nombre || "x"), url = coverUrl(c.portada, mini ? 240 : 640), art = artFor(c);
   return `<div class="cover has-art${mini?" mini":""}">
     <img class="art" src="${art}" alt="" loading="lazy" decoding="async">
     <div class="gen" style="--h1:${180 + h%40};--h2:${285 + (h>>4)%45}"><img src="${LOGO}" alt=""></div>
@@ -220,6 +220,13 @@ function busy(btn, on){ if(!btn) return; btn.disabled = on; btn.classList.toggle
    ===================================================================== */
 async function apiRaw(accion, data){
   if(demoMode()) return demoApi(accion, data || {});
+  // El catálogo se pide desde index.html antes de que este archivo termine de cargar: se aprovecha esa respuesta una sola vez.
+  if(accion === "catalogo" && !(data && Object.keys(data).length) && window.__rcCat){
+    const early = window.__rcCat; window.__rcCat = null;
+    if(early.u === CONFIG.backend && Date.now() - early.t < 60000){
+      try{ const j = await early.p; if(j && j.ok) return j; }catch(_){}
+    }
+  }
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 35000);
   try{
     const r = await fetch(CONFIG.backend, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
@@ -1965,11 +1972,14 @@ function bgLights(){
 }
 function scope(){
   const c = $("#scope"), ctx = c.getContext("2d"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const N = 56; let t = 0, vis = true;
+  const N = 56; let t = 0, vis = true, lastDraw = 0;
+  const gap = innerWidth < 760 ? 40 : 28;
   const lerp = (a,b,f)=>Math.round(a+(b-a)*f);
   function size(){ const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio||1, 2); c.width = r.width*d; c.height = r.height*d; ctx.setTransform(d,0,0,d,0,0); }
-  function draw(){
-    if(vis && !document.body.classList.contains("modal-open")){
+  function draw(ts){
+    if(ts - lastDraw < gap){ if(!reduce) requestAnimationFrame(draw); return; }
+    lastDraw = ts;
+    if(vis && document.visibilityState === "visible" && !document.body.classList.contains("modal-open")){
       const w = c.clientWidth, h = c.clientHeight;
       ctx.clearRect(0,0,w,h);
       const live = !!current, bw = (w-36)/N, base = h*0.56, bpm = current && current.bpm ? current.bpm.ini : 120;
@@ -1981,13 +1991,13 @@ function scope(){
         ctx.fillStyle = `rgba(${lerp(47,209,f)},${lerp(216,47,f)},${lerp(230,208,f)},${live?1:.78})`;
         for(let y=0;y<Math.max(2, v*h*0.5);y+=4) ctx.fillRect(18+i*bw+1, base-y-2, Math.max(1,bw-3), 2);
       }
-      t += live ? 0.016 : 0.006;
+      t += live ? 0.032 : 0.012;
     }
     if(!reduce) requestAnimationFrame(draw);
   }
   size(); addEventListener("resize", size, { passive:true });
   new IntersectionObserver(e => { vis = e[0].isIntersecting; }).observe(c);
-  draw();
+  requestAnimationFrame(draw);
 }
 
 /* =====================================================================

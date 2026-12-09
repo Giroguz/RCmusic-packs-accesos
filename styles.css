@@ -948,3 +948,31 @@ code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);border:1px 
 /* v5.3.21 · tarjetas menos altas sin recortar ni deformar las portadas */
 .pack .cover{aspect-ratio:3/4}
 @media(max-width:760px){.pack .cover{aspect-ratio:3/4}}
+
+/* ---------- v5.4.0 · Rendimiento y fluidez ---------- */
+/* Las secciones fuera de pantalla no se calculan hasta que se acercan */
+.pack{content-visibility:auto;contain-intrinsic-size:auto 460px}
+#como,.promo,.foot{content-visibility:auto;contain-intrinsic-size:auto 420px}
+.pack,.btn,.catbtn{will-change:auto}
+/* Celulares y pantallas táctiles: sin desenfoques de cristal (son lo que más pesa en la GPU) */
+@media (max-width:760px),(hover:none) and (pointer:coarse){
+  .pack,.steps li,.foot,.scope,.catbtn,.promo-wa,.price,.badge-st,.dock,.modal,.buybar,.pstick,.minimize-float{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .pack{background:rgba(11,15,29,.9)}
+  .steps li{background:rgba(11,15,29,.9)}
+  .foot{background:rgba(5,7,15,.92)}
+  .scope{background:linear-gradient(180deg,rgba(11,15,29,.8),rgba(5,7,15,.9))}
+  .catbtn{background:rgba(5,7,15,.8)}
+  .modal{background:rgba(2,3,8,.88)}
+  .dock{background:rgba(11,15,29,.97)}
+  header.top{background:rgba(5,7,15,.9);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .tabbar{background:#080a14;-webkit-backdrop-filter:none;backdrop-filter:none}
+  #bg canvas{filter:none}
+  #bg .photo{filter:saturate(1.2) brightness(.6);inset:0}
+  .scope canvas{filter:none}
+  .scope-img{animation:none;transform:none}
+  .pack{transition:none}
+  html{scroll-behavior:auto}
+}
+/* Toque inmediato (sin espera de doble toque) */
+a,button,.btn,.pack,.catbtn,input,select,summary{touch-action:manipulation}

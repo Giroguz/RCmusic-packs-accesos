@@ -1,0 +1,19 @@
+R&Cmusic v5.4.0 — Carga más rápida y fluidez en celulares (sin servicios de pago)
+
+CARGA
+1. El catálogo se pide desde index.html en el instante en que abre la página, sin esperar a que se descargue app.js (165 KB). app.js reutiliza esa respuesta una sola vez. Si cambias la URL del backend en app.js, cámbiala también en el <script> de index.html (si no coinciden, funciona igual, solo sin el adelanto).
+2. yape-logo.png: 160 KB -> 8 KB (se muestra a 14-20 px).
+3. foto.webp: 79 KB -> 37 KB, y foto-720.webp (18 KB) para celulares mediante srcset.
+4. Las portadas subidas desde Drive se piden al tamaño que se muestran (640 px en tarjetas, 240 px en listas) en vez de 1000 px.
+5. Se quitaron 3 preconnect que no se usaban al abrir (drive.google.com, drive.usercontent.google.com, googleapis.com).
+
+FLUIDEZ EN CELULAR
+6. Sin desenfoque de cristal (backdrop-filter) en tarjetas, barras, ventanas y reproductor en pantallas táctiles: es lo que más pesa en la GPU y causa tirones al desplazarse. Los fondos quedan más sólidos para que se vea igual.
+7. Fondo animado: sin filtro blur ni mix-blend extra en celular; el osciloscopio del encabezado ahora dibuja a ~30 fps (antes 60) y se pausa con la pestaña oculta.
+8. content-visibility en tarjetas de packs y secciones inferiores: el navegador no las calcula hasta que se acercan.
+9. touch-action: manipulation: los toques responden sin espera.
+
+NO CAMBIA: textos, precios, permisos, backend (Codigo.gs), Google Drive ni Sheets. Se mantiene GitHub Pages + Apps Script, sin costo.
+
+PUBLICAR: sube a la rama main del repositorio todo el contenido de esta carpeta (index.html, app.js, styles.css, foto.webp, foto-720.webp, yape-logo.png). Prueba en ventana privada.
+OPCIONAL: puedes borrar del repositorio los ZIP históricos, index-delete.html y app-delete.js; no se usan y solo ocupan espacio.
