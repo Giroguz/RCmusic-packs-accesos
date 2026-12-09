@@ -891,7 +891,8 @@ code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);border:1px 
 }
 
 /* v5.3.7 · Portadas uniformes, compactas y completas */
-.pack .cover,.cedit #cPrev .cover,#fCover .cover{aspect-ratio:1/1;display:grid;place-items:center;background:#0a0d1c}
+.cedit #cPrev .cover,#fCover .cover{aspect-ratio:4/5}
+.pack .cover{aspect-ratio:1/1;display:grid;place-items:center;background:#0a0d1c}
 .cover .cimg{object-fit:contain!important;object-position:center;width:100%;height:100%;background:#0a0d1c;transform:none!important}
 .pack:hover .cover .cimg{transform:none!important}
 .pack .cbtn .badge-st{position:static;display:inline-flex;align-items:center;margin:8px 12px 2px;max-width:calc(100% - 24px);white-space:normal}
