@@ -1702,7 +1702,7 @@ function carForm(c){
           </div>`; }).join("")}
           <span class="help">Escribe Yape o PayPal en el nombre para que aparezca su logo. Para Yape puedes pegar el enlace de imagen del QR; el logo seguirá siendo el de Yape.</span>
         </fieldset>
-        <label class="w2">Espacio / filtro<input data-f="tipo" list="carTypeOptions" value="${esc(c.tipo||"Audio")}" maxlength="40" placeholder="Escribe o crea un espacio"><span class="help">Puedes elegir uno o escribir un nombre nuevo; aparecerá como filtro.</span></label>
+        <label class="w2">Espacio / filtro<input data-f="tipo" list="carTypeOptions" value="${esc(c.tipo||"Audio")}" maxlength="20" placeholder="Escribe o crea un espacio"><span class="help">Máximo 20 caracteres. Se crea al guardar este anuncio y aparece como filtro.</span></label>
         <datalist id="carTypeOptions">${[...new Set([...TIPOS.map(([t])=>t), ...A.cars.map(x=>String(x.tipo||"").trim()).filter(Boolean)])].map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist>
         <label class="w2">Orden<input data-f="orden" type="number" min="1" value="${esc(c.orden || A.cars.length+1)}"></label>
         <label class="tick w2" style="align-self:end;padding-bottom:12px"><input type="checkbox" data-f="visible" ${c.visible!==false?"checked":""}><span>Visible en la web</span></label>
