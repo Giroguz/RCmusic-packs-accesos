@@ -932,3 +932,14 @@ code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);border:1px 
   .pack .pbody{gap:5px;padding-bottom:10px}
   .pack .pbody p{margin-top:5px;line-height:1.35}
 }
+
+
+/* v5.3.20 · Yape reducido en toda la interfaz */
+.pago img[src*="yape-logo.png"]{width:15px;height:15px}
+.pagos.lg .pago img[src*="yape-logo.png"]{width:14px;height:14px}
+.pago-logo img[src*="yape-logo.png"]{width:18px;height:18px}
+@media(max-width:760px){
+  .pago img[src*="yape-logo.png"]{width:14px;height:14px}
+  .pagos.lg .pago img[src*="yape-logo.png"]{width:13px;height:13px}
+  .pago-logo img[src*="yape-logo.png"]{width:16px;height:16px}
+}
