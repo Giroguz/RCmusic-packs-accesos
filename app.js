@@ -490,20 +490,25 @@ function packState(id){
   return "";
 }
 /* ---------- Botones de categoría: Audio · Videos · Software · Actualizaciones ---------- */
-const CATS = [
+const CATS_BASE = [
   { k:"audio",           label:nombreBoton("audio"),           tipos:["Audio","Mixto"], icon:"audio",    hash:"audio" },
   { k:"video",           label:nombreBoton("video"),          tipos:["Video","Mixto"], icon:"video",    hash:"videos" },
   { k:"software",        label:nombreBoton("software"),        tipos:["Software"],      icon:"software", hash:"software" },
   { k:"herramientas",    label:nombreBoton("herramientas"), tipos:["Herramientas"],  icon:"tools",    hash:"herramientas" },
   { k:"actualizaciones", label:nombreBoton("actualizaciones"), tipos:["Actualizaciones"], icon:"updates", hash:"actualizaciones" }
 ];
+let CATS = CATS_BASE.slice();
 let CAT = "";
 const catOn = k => AJ.botones[k] !== false;
 const tipoNorm = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const enCat = (c, k) => { const cat = CATS.find(x => x.k === k); return !cat || cat.tipos.some(t => tipoNorm(t) === tipoNorm(c.tipo)); };
 const packsDe = k => CARP.filter(c => enCat(c, k));
 function renderCats(){
-  CATS.forEach(x => { x.label = nombreBoton(x.k); });
+  const tiposBase = new Set(["Audio","Mixto","Video","Software","Herramientas","Actualizaciones"].map(tipoNorm));
+  const tiposCustom = [...new Map(CARP.map(c => String(c.tipo||"").trim()).filter(t => t && !tiposBase.has(tipoNorm(t))).map(t => [tipoNorm(t), t])).values()]
+    .sort((a,b) => a.localeCompare(b,"es",{sensitivity:"base"}));
+  CATS = CATS_BASE.concat(tiposCustom.map(tipo => ({ k:`espacio-${slug(tipo)}`, label:tipo, tipos:[tipo], icon:"tools", hash:`espacio-${slug(tipo)}` })));
+  CATS.forEach(x => { if(CATS_BASE.includes(x)) x.label = nombreBoton(x.k); });
   const on = CATS.filter(x => catOn(x.k));
   const hero = $("#heroCats"), heroBtns = (catOn("todos") ? [{ k:"", label:nombreBoton("todos"), icon:"grid" }] : []).concat(on);
   hero.innerHTML = heroBtns.length ? heroBtns.map(x => { const n = x.k ? packsDe(x.k).length : CARP.length;
@@ -1697,7 +1702,8 @@ function carForm(c){
           </div>`; }).join("")}
           <span class="help">Escribe Yape o PayPal en el nombre para que aparezca su logo. Para Yape puedes pegar el enlace de imagen del QR; el logo seguirá siendo el de Yape.</span>
         </fieldset>
-        <label class="w2">Tipo (botón de inicio)<select data-f="tipo">${TIPOS.map(([t,l])=>`<option value="${t}" ${t===(c.tipo||"Audio")?"selected":""}>${l}</option>`).join("")}</select></label>
+        <label class="w2">Espacio / filtro<input data-f="tipo" list="carTypeOptions" value="${esc(c.tipo||"Audio")}" maxlength="40" placeholder="Escribe o crea un espacio"><span class="help">Puedes elegir uno o escribir un nombre nuevo; aparecerá como filtro.</span></label>
+        <datalist id="carTypeOptions">${[...new Set([...TIPOS.map(([t])=>t), ...A.cars.map(x=>String(x.tipo||"").trim()).filter(Boolean)])].map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist>
         <label class="w2">Orden<input data-f="orden" type="number" min="1" value="${esc(c.orden || A.cars.length+1)}"></label>
         <label class="tick w2" style="align-self:end;padding-bottom:12px"><input type="checkbox" data-f="visible" ${c.visible!==false?"checked":""}><span>Visible en la web</span></label>
         <label class="w6">Enlace de la carpeta en Google Drive<input data-f="drive" value="${esc(c.drive ? D.folder(c.drive) : "")}" placeholder="https://drive.google.com/drive/folders/…"><span class="help">Guardar el enlace no cambia permisos de Drive. Los cambios de sincronización conservan el último índice válido.</span></label>
